@@ -1,6 +1,5 @@
 const crypto = require('node:crypto');
 const pool = require('../db/pool');
-const { incrementFailureReports } = require('../repositories/configRepository');
 
 function stableFingerprint(value) { return crypto.createHash('sha256').update(JSON.stringify(value)).digest(); }
 
@@ -16,22 +15,26 @@ async function receiveFailureReport({ operationId, deviceId, taskId, taskType, e
   try {
     await client.query('BEGIN');
     try {
-      const existing = await client.query(
-        'SELECT 1 FROM failure_reports WHERE report_fingerprint = $1',
-        [fingerprint]
+      // Atomic insert with ON CONFLICT - handles race conditions
+      const insertResult = await client.query(
+        `INSERT INTO failure_reports (operation_id, device_id, task_id, task_type, error_code, error_message, report_fingerprint)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         ON CONFLICT (report_fingerprint) DO NOTHING
+         RETURNING id`,
+        [operationId || null, deviceId, taskId || null, taskType || null, errorCode || null, errorMessage || null, fingerprint]
       );
-      if (existing.rowCount > 0) {
+
+      if (insertResult.rowCount === 0) {
+        // Duplicate - already exists
         await client.query('COMMIT');
         return { success: true, duplicate: true, message: 'Relatório duplicado ignorado.' };
       }
 
+      // New report - increment counter in same transaction
       await client.query(
-        `INSERT INTO failure_reports (operation_id, device_id, task_id, task_type, error_code, error_message, report_fingerprint)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [operationId || null, deviceId, taskId || null, taskType || null, errorCode || null, errorMessage || null, fingerprint]
+        `UPDATE app_counters SET failure_reports = failure_reports + 1, updated_at = now() WHERE id = 1`
       );
 
-      await incrementFailureReports();
       await client.query('COMMIT');
       return { success: true, duplicate: false, message: 'Relatório de falha registado.' };
     } catch (error) {

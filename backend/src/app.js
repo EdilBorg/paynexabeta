@@ -2,7 +2,6 @@ const express = require('express');
 const path = require('node:path');
 const cookieParser = require('cookie-parser');
 const { createIntegrationOperationService } = require('./services/integrationOperationService');
-const { createRedisDeviceTaskQueue } = require('./services/redisDeviceTaskQueue');
 const integrationOperationRepository = require('./repositories/integrationOperationRepository');
 const configRepository = require('./repositories/configRepository');
 const { deviceTaskService } = require('./services/deviceTaskService');
@@ -42,7 +41,6 @@ const authLimiter = (() => {
 const publicDir = path.join(__dirname, '../../frontend/public');
 app.use(express.static(publicDir));
 
-const redisDeviceTaskQueue = createRedisDeviceTaskQueue();
 const integrationOperationService = createIntegrationOperationService({
   integrationOperationRepository: integrationOperationRepository(),
   deviceTaskService: deviceTaskService,

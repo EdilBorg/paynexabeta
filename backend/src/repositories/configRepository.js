@@ -1,6 +1,6 @@
 const pool = require('../db/pool');
 const bcrypt = require('bcryptjs');
-const { appUsername, appPassword, nodeEnv } = require('../config/env');
+const { appUsername, appPassword, nodeEnv, deviceSecret, deviceId } = require('../config/env');
 
 async function getConfig() {
   const result = await pool.query('SELECT * FROM app_config WHERE id = 1');
@@ -18,19 +18,14 @@ async function initializeAuthFromEnv() {
   if (needsUpdate) {
     if (!appUsername || !appPassword) {
       const msg = 'APP_USERNAME e APP_PASSWORD devem estar definidos nas variáveis de ambiente.';
-      if (nodeEnv === 'production') {
-        throw new Error(msg);
-      }
-      console.warn(`[AVISO] ${msg} A usar credenciais padrão inseguras.`);
+      throw new Error(msg);
     }
 
-    const username = appUsername || 'admin';
-    const password = appPassword || 'changeme';
-    const passwordHash = await bcrypt.hash(password, 10);
+    const passwordHash = await bcrypt.hash(appPassword, 10);
 
     await pool.query(
       `UPDATE app_config SET auth_username = $1, auth_password_hash = $2, updated_at = now() WHERE id = 1`,
-      [username, passwordHash]
+      [appUsername, passwordHash]
     );
     console.log('[BOOTSTRAP] Credenciais administrativas inicializadas a partir do ambiente.');
   }

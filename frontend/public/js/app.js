@@ -102,13 +102,13 @@ async function loadDashboard() {
 function updateAndroidStatus(health) {
   const dot = document.getElementById('android-dot');
   const text = document.getElementById('android-text');
-  dot.classList.remove('connected', 'error');
+  dot.classList.remove('connected', 'error', 'warning');
   if (health.healthy) {
     dot.classList.add('connected');
-    text.textContent = 'Redis conectado - comunicação disponível';
+    text.textContent = 'Redis disponível — Ligação Android não confirmada';
   } else {
     dot.classList.add('error');
-    text.textContent = 'Redis indisponível - comunicação falhará';
+    text.textContent = 'Redis indisponível — comunicação falhará';
   }
 }
 

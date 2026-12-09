@@ -3,7 +3,11 @@ const assert = require('node:assert');
 const bcrypt = require('bcryptjs');
 const { Pool } = require('pg');
 
-const DATABASE_URL = process.env.DATABASE_URL || 'postgresql://paynexa_user:borgesedil101419@localhost:5432/paynexa_dev';
+const DATABASE_URL = process.env.DATABASE_URL;
+
+if (!DATABASE_URL) {
+  throw new Error('DATABASE_URL deve estar definida nas variáveis de ambiente para executar os testes de integração.');
+}
 
 let pool;
 
@@ -48,11 +52,11 @@ describe('Database Schema', () => {
 });
 
 describe('Auth Bootstrap', () => {
-  it('should have valid bcrypt hash for password', async () => {
+  it('should have valid bcrypt hash for configured password', async () => {
     const config = await pool.query('SELECT auth_password_hash FROM app_config WHERE id = 1');
     const hash = config.rows[0].auth_password_hash;
-    const valid = await bcrypt.compare('changeme', hash);
-    assert.strictEqual(valid, true, 'Password "changeme" should match hash');
+    // Test that the hash is a valid bcrypt hash (starts with $2a$, $2b$, or $2y$)
+    assert.ok(hash.startsWith('$2a$') || hash.startsWith('$2b$') || hash.startsWith('$2y$'), 'Password hash should be a valid bcrypt hash');
   });
 });
 
