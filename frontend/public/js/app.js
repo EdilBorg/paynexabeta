@@ -1,7 +1,5 @@
 const API_BASE = '/api';
 
-let authToken = null;
-
 function showNotice(elementId, message, type = 'info') {
   const el = document.getElementById(elementId);
   el.textContent = message;
@@ -17,6 +15,16 @@ function hideNotice(elementId) {
 
 function setLoading(loading) {
   document.getElementById('loading-state').hidden = !loading;
+}
+
+function showAuthView() {
+  document.getElementById('auth-view').hidden = false;
+  document.getElementById('app-view').hidden = true;
+}
+
+function showAppView() {
+  document.getElementById('auth-view').hidden = true;
+  document.getElementById('app-view').hidden = false;
 }
 
 async function apiRequest(path, options = {}) {
@@ -36,21 +44,6 @@ async function checkAuth() {
   }
 }
 
-async function showAuthView() {
-  document.getElementById('auth-view').hidden = false;
-  document.getElementById('app-view').hidden = true;
-  document.getElementById('login-form').addEventListener('submit', handleLogin);
-}
-
-async function showAppView(user) {
-  document.getElementById('auth-view').hidden = true;
-  document.getElementById('app-view').hidden = false;
-  document.getElementById('logout-button').addEventListener('click', handleLogout);
-  document.getElementById('refresh-dashboard').addEventListener('click', loadDashboard);
-  document.getElementById('phone-form').addEventListener('submit', handlePhoneUpdate);
-  await loadDashboard();
-}
-
 async function handleLogin(e) {
   e.preventDefault();
   const form = e.target;
@@ -67,7 +60,7 @@ async function handleLogin(e) {
     const user = await checkAuth();
     if (user) {
       showNotice('notice', 'Login efetuado com sucesso!', 'success');
-      setTimeout(() => showAppView(user), 500);
+      setTimeout(() => { showAppView(); loadDashboard(); }, 500);
     } else {
       throw new Error('Falha ao obter utilizador após login');
     }
@@ -91,11 +84,14 @@ async function handleLogout() {
 async function loadDashboard() {
   setLoading(true);
   try {
-    const data = await apiRequest('/dashboard');
+    const [data, androidHealth] = await Promise.all([
+      apiRequest('/dashboard'),
+      apiRequest('/android/health/public').catch(() => ({ healthy: false }))
+    ]);
     document.getElementById('metric-messages').textContent = data.messages_processed?.toLocaleString() || '0';
     document.getElementById('metric-failures').textContent = data.failure_reports?.toLocaleString() || '0';
     document.getElementById('phone-number').value = data.phone_number || '';
-    updateAndroidStatus(data);
+    updateAndroidStatus(androidHealth);
   } catch (err) {
     showNotice('app-notice', err.message, 'error');
   } finally {
@@ -103,15 +99,16 @@ async function loadDashboard() {
   }
 }
 
-function updateAndroidStatus(data) {
+function updateAndroidStatus(health) {
   const dot = document.getElementById('android-dot');
   const text = document.getElementById('android-text');
-  if (data.messages_processed > 0) {
+  dot.classList.remove('connected', 'error');
+  if (health.healthy) {
     dot.classList.add('connected');
-    text.textContent = 'Comunicação ativa - mensagens processadas recentemente';
+    text.textContent = 'Redis conectado - comunicação disponível';
   } else {
-    dot.classList.remove('connected');
-    text.textContent = 'A aguardar primeira mensagem...';
+    dot.classList.add('error');
+    text.textContent = 'Redis indisponível - comunicação falhará';
   }
 }
 
@@ -143,9 +140,20 @@ async function handlePhoneUpdate(e) {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  const loginForm = document.getElementById('login-form');
+  const logoutButton = document.getElementById('logout-button');
+  const refreshButton = document.getElementById('refresh-dashboard');
+  const phoneForm = document.getElementById('phone-form');
+
+  loginForm.addEventListener('submit', handleLogin);
+  logoutButton.addEventListener('click', handleLogout);
+  refreshButton.addEventListener('click', loadDashboard);
+  phoneForm.addEventListener('submit', handlePhoneUpdate);
+
   const user = await checkAuth();
   if (user) {
-    await showAppView(user);
+    showAppView();
+    await loadDashboard();
   } else {
     showAuthView();
   }

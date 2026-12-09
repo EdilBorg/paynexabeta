@@ -4,9 +4,13 @@ const { incrementFailureReports } = require('../repositories/configRepository');
 
 function stableFingerprint(value) { return crypto.createHash('sha256').update(JSON.stringify(value)).digest(); }
 
+function buildReportFingerprint({ operationId, deviceId, taskId, taskType, errorCode, errorMessage }) {
+  const stableData = { operationId: operationId || null, deviceId, taskId: taskId || null, taskType: taskType || null, errorCode: errorCode || null, errorMessage: errorMessage || null };
+  return stableFingerprint(stableData);
+}
+
 async function receiveFailureReport({ operationId, deviceId, taskId, taskType, errorCode, errorMessage }) {
-  const reportData = { operationId, deviceId, taskId, taskType, errorCode, errorMessage, receivedAt: new Date().toISOString() };
-  const fingerprint = stableFingerprint(reportData);
+  const fingerprint = buildReportFingerprint({ operationId, deviceId, taskId, taskType, errorCode, errorMessage });
 
   const client = await pool.connect();
   try {

@@ -217,7 +217,7 @@ function repository(database = pool) {
       }
     },
 
-    async advanceStage({ operationId, stage, expectedStatus, nextStatus, idempotencyKey, data, requestFingerprint, deviceId }) {
+    async advanceStage({ operationId, stage, expectedStatus, nextStatus, idempotencyKey, data, requestFingerprint, deviceId, phoneNumber }) {
       try {
         return withTransaction(database, async (client) => {
           const existingRequest = await findRequest(client, stage, idempotencyKey);
@@ -256,10 +256,11 @@ function repository(database = pool) {
           const operation = (await client.query(
             `UPDATE integration_operations
              SET status = $1,
-                 operational_data = $2::jsonb
-             WHERE id = $3 AND status = $4
+                 operational_data = $2::jsonb,
+                 delivery_phone = $3
+             WHERE id = $4 AND status = $5
              RETURNING *`,
-            [nextStatus, JSON.stringify(data), operationId, expectedStatus]
+            [nextStatus, JSON.stringify(data), phoneNumber, operationId, expectedStatus]
           )).rows[0];
           if (!operation) throw Object.assign(new Error('A operação mudou de estado. Tente novamente.'), { statusCode: 409 });
 
@@ -291,7 +292,6 @@ function repository(database = pool) {
               deviceId: operation.device_id,
               taskType: 'OPERATION_STAGE_O2'
             });
-            const phoneNumber = data.PHONE;
             if (phoneNumber) {
               await insertDeliveryAndOutbox(client, {
                 operationId,

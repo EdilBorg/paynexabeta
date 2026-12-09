@@ -1,8 +1,41 @@
 const pool = require('../db/pool');
+const bcrypt = require('bcryptjs');
+const { appUsername, appPassword, nodeEnv } = require('../config/env');
 
 async function getConfig() {
   const result = await pool.query('SELECT * FROM app_config WHERE id = 1');
   return result.rows[0] || null;
+}
+
+async function initializeAuthFromEnv() {
+  const config = await getConfig();
+  if (!config) {
+    throw new Error('Tabela app_config não encontrada. Execute as migrações.');
+  }
+
+  const needsUpdate = !config.auth_password_hash || config.auth_password_hash === '$2a$10$dummyhash';
+
+  if (needsUpdate) {
+    if (!appUsername || !appPassword) {
+      const msg = 'APP_USERNAME e APP_PASSWORD devem estar definidos nas variáveis de ambiente.';
+      if (nodeEnv === 'production') {
+        throw new Error(msg);
+      }
+      console.warn(`[AVISO] ${msg} A usar credenciais padrão inseguras.`);
+    }
+
+    const username = appUsername || 'admin';
+    const password = appPassword || 'changeme';
+    const passwordHash = await bcrypt.hash(password, 10);
+
+    await pool.query(
+      `UPDATE app_config SET auth_username = $1, auth_password_hash = $2, updated_at = now() WHERE id = 1`,
+      [username, passwordHash]
+    );
+    console.log('[BOOTSTRAP] Credenciais administrativas inicializadas a partir do ambiente.');
+  }
+
+  return getConfig();
 }
 
 async function updatePhoneNumber(phoneNumber) {
@@ -42,6 +75,7 @@ async function incrementFailureReports() {
 
 module.exports = {
   getConfig,
+  initializeAuthFromEnv,
   updatePhoneNumber,
   updateAuth,
   getCounters,

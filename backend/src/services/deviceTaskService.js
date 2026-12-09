@@ -9,6 +9,10 @@ function getQueue() {
   return queue;
 }
 
+function getQueueInstance() {
+  return queue;
+}
+
 async function enqueue(input) {
   return getQueue().enqueue(input);
 }
@@ -46,7 +50,10 @@ async function health() {
 }
 
 async function close() {
-  return getQueue().close();
+  if (queue) {
+    await queue.close();
+    queue = null;
+  }
 }
 
 async function deleteTasksForOperation(operationId, ownerId) {
@@ -64,5 +71,6 @@ module.exports = {
   drainRecovered,
   health,
   close,
-  deleteTasksForOperation
+  deleteTasksForOperation,
+  getQueueInstance
 };

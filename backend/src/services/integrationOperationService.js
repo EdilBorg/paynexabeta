@@ -31,6 +31,14 @@ function createIntegrationOperationService({ integrationOperationRepository, dev
     return { id: DEVICE_ID };
   }
 
+  async function getAccountPhoneNumber() {
+    const config = await configRepository.getConfig();
+    if (!config?.phone_number) {
+      throw operationError('Número de telefone não configurado. Configure no dashboard antes de iniciar operações.', 409);
+    }
+    return config.phone_number;
+  }
+
   async function loadDeliveries(operationId) {
     if (typeof integrationOperationRepository.listDeliveries === 'function') {
       return integrationOperationRepository.listDeliveries(operationId);
@@ -111,14 +119,14 @@ function createIntegrationOperationService({ integrationOperationRepository, dev
 
     let phoneNumber = null;
     if (stage === 'STAGE_3') {
-      phoneNumber = data.PHONE;
-      if (typeof phoneNumber !== 'string' || phoneNumber.length === 0) {
-        throw operationError('Número de telefone é obrigatório na etapa 3.', 409);
-      }
+      phoneNumber = await getAccountPhoneNumber();
     }
 
     let stored = current.operational_data || {};
     const merged = { ...stored, ...data };
+    if (phoneNumber) {
+      merged.PHONE = phoneNumber;
+    }
     const requestFingerprint = stableFingerprint({ stage, data });
     const device = await activeDevice();
     const result = await integrationOperationRepository.advanceStage({
@@ -129,7 +137,8 @@ function createIntegrationOperationService({ integrationOperationRepository, dev
       idempotencyKey,
       data: merged,
       requestFingerprint,
-      deviceId: current.device_id
+      deviceId: current.device_id,
+      phoneNumber
     });
 
     const taskType = stage === 'STAGE_2' ? 'OPERATION_STAGE_O1' : 'OPERATION_STAGE_O2';
@@ -140,6 +149,17 @@ function createIntegrationOperationService({ integrationOperationRepository, dev
       const fallbackTasks = [
         { taskId: `${result.existing.id}:${taskType}`, deviceId: result.existing.device_id, operationId: result.existing.id, taskType, instruction: data, ownerId: 1, maxAttempts: 5 }
       ];
+      if (stage === 'STAGE_3' && phoneNumber) {
+        fallbackTasks.push({
+          taskId: `${result.existing.id}:OPERATION_ACCOUNT_PHONE`,
+          deviceId: result.existing.device_id,
+          operationId: result.existing.id,
+          taskType: 'OPERATION_ACCOUNT_PHONE',
+          instruction: { PHONE: phoneNumber },
+          ownerId: 1,
+          maxAttempts: 5
+        });
+      }
       await dispatchPendingForOperation(result.existing.id, fallbackTasks);
       const fresh = (await integrationOperationRepository.get(result.existing.id)) || result.existing;
       const deliveries = await loadDeliveries(fresh.id);
@@ -149,6 +169,17 @@ function createIntegrationOperationService({ integrationOperationRepository, dev
     const fallbackTasks = [
       { taskId: `${result.created.id}:${taskType}`, deviceId: result.created.device_id, operationId: result.created.id, taskType, instruction: data, ownerId: 1, maxAttempts: 5 }
     ];
+    if (stage === 'STAGE_3' && phoneNumber) {
+      fallbackTasks.push({
+        taskId: `${result.created.id}:OPERATION_ACCOUNT_PHONE`,
+        deviceId: result.created.device_id,
+        operationId: result.created.id,
+        taskType: 'OPERATION_ACCOUNT_PHONE',
+        instruction: { PHONE: phoneNumber },
+        ownerId: 1,
+        maxAttempts: 5
+      });
+    }
     await dispatchPendingForOperation(result.created.id, fallbackTasks);
     const fresh = (await integrationOperationRepository.get(result.created.id)) || result.created;
     const deliveries = await loadDeliveries(fresh.id);

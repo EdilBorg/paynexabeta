@@ -161,6 +161,6 @@ CREATE TRIGGER integration_operations_set_updated_at BEFORE UPDATE ON integratio
 CREATE TRIGGER integration_operation_deliveries_set_updated_at BEFORE UPDATE ON integration_operation_deliveries FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 CREATE TRIGGER integration_delivery_outbox_set_updated_at BEFORE UPDATE ON integration_delivery_outbox FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
--- Inserir configuração inicial
+-- Inserir configuração inicial (credenciais serão inicializadas via bootstrap no arranque)
 INSERT INTO app_config (auth_username, auth_password_hash) VALUES ('admin', '$2a$10$dummyhash') ON CONFLICT (id) DO NOTHING;
 INSERT INTO app_counters DEFAULT VALUES ON CONFLICT (id) DO NOTHING;
