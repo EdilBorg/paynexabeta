@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Paynexa Simplificado - Comunicação API ↔ Android">
+    <title>Paynexa Simplificado</title>
+    <link rel="stylesheet" href="/css/styles.css">
+  </head>
+  <body>
+    <div id="auth-view" class="auth-shell">
+      <section class="auth-panel" aria-label="Acesso à Paynexa">
+        <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+        <div class="panel-heading">
+          <p class="eyebrow">PAYNEXA SIMPLIFICADO</p>
+          <h2 id="auth-title">Entrar</h2>
+          <p class="panel-copy">Utilize as credenciais configuradas para aceder.</p>
+        </div>
+        <form id="login-form" class="auth-form">
+          <label for="login-username">Utilizador</label>
+          <input id="login-username" name="username" type="text" autocomplete="username" required>
+          <label for="login-password">Palavra-passe</label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+          <button class="primary-button" type="submit">Entrar</button>
+        </form>
+      </section>
+    </div>
+
+    <main id="app-view" class="app-shell" hidden>
+      <header class="topbar">
+        <div>
+          <p class="topbar-kicker">PAYNEXA / <span id="view-kicker">DASHBOARD</span></p>
+          <h1 id="view-title">Dashboard</h1>
+        </div>
+        <div class="topbar-meta">
+          <span id="topbar-status" class="status-dot"><i></i> Sessão ativa</span>
+          <button id="logout-button" class="sidebar-logout" type="button">Terminar sessão</button>
+        </div>
+      </header>
+      <div id="app-notice" class="notice" role="status" aria-live="polite" hidden></div>
+      <div id="loading-state" class="loading-state" hidden><span class="spinner" aria-hidden="true"></span><span>A carregar…</span></div>
+
+      <section id="dashboard-view" class="view" data-title="Dashboard" data-kicker="DASHBOARD">
+        <div class="view-intro">
+          <div>
+            <p class="eyebrow">INDICADORES</p>
+            <p class="view-description">Contadores de mensagens processadas e relatórios de falha.</p>
+          </div>
+          <button class="secondary-button" type="button" id="refresh-dashboard">Atualizar</button>
+        </div>
+
+        <div class="metric-grid" aria-label="Indicadores principais">
+          <article class="metric-card">
+            <span>Mensagens Processadas</span>
+            <strong id="metric-messages">—</strong>
+            <small>total</small>
+          </article>
+          <article class="metric-card metric-card-danger">
+            <span>Relatórios de Falha</span>
+            <strong id="metric-failures">—</strong>
+            <small>total</small>
+          </article>
+        </div>
+
+        <article class="panel">
+          <div class="panel-heading-inline">
+            <div>
+              <p class="eyebrow">CONFIGURAÇÃO</p>
+              <h2>Número de Telefone</h2>
+            </div>
+          </div>
+          <form id="phone-form" class="settings-form">
+            <label for="phone-number">Número atual</label>
+            <div class="input-group">
+              <input id="phone-number" name="phone_number" type="tel" placeholder="Ex: +351 912 345 678">
+              <button class="primary-button" type="submit">Guardar</button>
+            </div>
+            <p id="phone-message" class="field-hint" hidden></p>
+          </form>
+        </article>
+
+        <article class="panel">
+          <div class="panel-heading-inline">
+            <div>
+              <p class="eyebrow">COMUNICAÇÃO ANDROID</p>
+              <h2>Estado da Ligação</h2>
+            </div>
+          </div>
+          <div id="android-status" class="status-indicator">
+            <span class="status-dot" id="android-dot"><i></i></span>
+            <span id="android-text">A verificar…</span>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <script src="/js/app.js" defer></script>
+  </body>
+</html>

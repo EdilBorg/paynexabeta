@@ -1,0 +1,25 @@
+{
+  "name": "paynexa-simple",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Paynexa simplificado - comunicação API ↔ Android",
+  "type": "commonjs",
+  "main": "backend/src/server.js",
+  "scripts": {
+    "start": "node backend/src/server.js",
+    "dev": "node --watch backend/src/server.js",
+    "db:migrate": "node backend/src/db/migrate.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "ioredis": "^6.1.1",
+    "pg": "^8.13.1",
+    "bcryptjs": "^2.4.3"
+  }
+}
