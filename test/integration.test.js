@@ -9,6 +9,17 @@ if (!DATABASE_URL) {
   throw new Error('DATABASE_URL deve estar definida nas variáveis de ambiente para executar os testes de integração.');
 }
 
+// Proteção adicional: impedir execução acidental contra base de dados de produção
+// Considera produção se a URL contiver indicadores explícitos de produção E não for um ambiente de desenvolvimento/teste conhecido
+const prodIndicators = ['production', 'prod'];
+const devIndicators = ['dev', 'test', 'local', 'paynexa_dev'];
+const isExplicitlyProduction = prodIndicators.some(indicator => DATABASE_URL.includes(indicator));
+const isKnownDevelopment = devIndicators.some(indicator => DATABASE_URL.includes(indicator));
+const isProductionDb = isExplicitlyProduction && !isKnownDevelopment;
+if (isProductionDb && process.env.NODE_ENV !== 'test') {
+  throw new Error('Testes de integração não podem ser executados contra base de dados de produção. Use uma base de dados de teste dedicada.');
+}
+
 let pool;
 
 before(async () => {

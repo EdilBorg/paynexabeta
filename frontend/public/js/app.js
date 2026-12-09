@@ -104,7 +104,7 @@ function updateAndroidStatus(health) {
   const text = document.getElementById('android-text');
   dot.classList.remove('connected', 'error', 'warning');
   if (health.healthy) {
-    dot.classList.add('connected');
+    dot.classList.add('warning');
     text.textContent = 'Redis disponível — Ligação Android não confirmada';
   } else {
     dot.classList.add('error');
